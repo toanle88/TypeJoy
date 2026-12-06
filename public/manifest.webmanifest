@@ -1,0 +1,26 @@
+{
+  "id": "/",
+  "name": "Bé Vui Gõ Chữ",
+  "short_name": "Bé Vui Gõ",
+  "lang": "vi",
+  "description": "Luyện gõ và khám phá tiếng Việt cùng Thỏ Bông.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#f7faf8",
+  "theme_color": "#117b63",
+  "icons": [
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
