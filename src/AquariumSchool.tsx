@@ -63,7 +63,7 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
       const elapsed = previous ? Math.min(.05, (time - previous) / 1000) : 0;
       previous = time;
       const {fish,now,selected,light,shelters} = scene.current;
-      const size = Math.max(13, Math.min(53, .32 * Math.sqrt(width * height / Math.max(1, fish.length))));
+      const size = Math.max(28, Math.min(53, .32 * Math.sqrt(width * height / Math.min(Math.max(1, fish.length), 120))));
       context!.setTransform(resolution,0,0,resolution,0,0);
       context!.clearRect(0,0,width,height);
       for (const pet of fish) {
