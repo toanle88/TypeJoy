@@ -1,4 +1,4 @@
-import { contestTarget, startledTarget, type PlaySignals } from "./aquariumPlay";
+import { startledTarget, type PlaySignals } from "./aquariumPlay";
 import type { FishShelter } from "./aquariumHabitat";
 import { useEffect, useRef, type RefObject } from "react";
 import { fishHunger, fishShape, juvenileScale, species, type PetFish } from "./aquariumData";
@@ -16,17 +16,23 @@ function makeSwimmer(fish: PetFish): Swimmer {
   return { species:fish.species, motion, width:0, readyAt:0, wander:{x, y, until:0} };
 }
 
-// Most picks are uniform across the tank so some fish still visit — and
-// linger at — the glass; the rest are a triangular spread (mean of two
-// uniforms) peaked at the centre, favouring open water.
-function wanderTarget(speciesId: string, time: number): NonNullable<Swimmer["wander"]> {
+// Most X picks are local (a triangular offset from the fish's current
+// position) so fish meander and diffuse instead of commuting wall-to-wall;
+// the rest are global picks — uniform across the tank or a triangular
+// spread peaked at the centre — for occasional crossings. Y targets are
+// uniform within the species' depth band, with occasional full-column
+// excursions so the surface and the bottom stay populated.
+function wanderTarget(speciesId: string, time: number, x0: number): NonNullable<Swimmer["wander"]> {
   const habit = fishHabit(speciesId);
   const centred = (Math.random() + Math.random()) / 2;
-  const x = Math.random() < .6 ? 6 + Math.random() * 88 : 10 + centred * 80;
-  const y = habit.depth + ((Math.random() + Math.random()) / 2 - .5) * 2 * habit.range;
+  const x = Math.random() < .75
+    ? Math.max(6, Math.min(94, x0 + (centred - .5) * 70))
+    : Math.random() < .6 ? 6 + Math.random() * 88 : 10 + centred * 80;
+  const bandY = habit.depth + (Math.random() * 2 - 1) * habit.range;
+  const y = Math.random() < .3 ? 12 + Math.random() * 66 : bandY;
   return {
     x,
-    y: Math.max(15, Math.min(78, y)),
+    y: Math.max(12, Math.min(78, y)),
     until: time + 3000 + Math.random() * 5000,
   };
 }
@@ -92,25 +98,19 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
         swimmer.width = length;
         const bait = feeding.current.targets.get(pet.key);
         const startled=!bait && startledTarget(pet.key,swimmer,signals.current.tap,shelters,time);
-        const rival=!bait && !startled && contestTarget(pet.key,feeding.current,signals.current.contest,time);
-        const rapid=!!(bait||startled||rival);
+        const rapid=!!(bait||startled);
         if (!reduced.matches || rapid) {
-          let target = bait || startled || rival;
+          let target = bait || startled;
           if (!target) {
-            // Re-pick as soon as a fish arrives so it keeps swimming. The
-            // exception is an edge target, where it pauses briefly at the
-            // glass before moving on.
+            // Re-pick as soon as a fish arrives or its timer expires, so it
+            // keeps swimming instead of sitting at a waypoint — at the
+            // glass or anywhere else.
             let wander = swimmer.wander;
-            if (!wander) wander = swimmer.wander = wanderTarget(pet.species, time);
-            else if (wander.dwellUntil !== undefined) {
-              if (time >= wander.dwellUntil) wander = swimmer.wander = wanderTarget(pet.species, time);
-            } else if (Math.hypot(motion.x - wander.x, motion.y - wander.y) < 3) {
-              if (wander.x < 18 || wander.x > 82) wander.dwellUntil = time + 1200 + Math.random() * 1800;
-              else wander = swimmer.wander = wanderTarget(pet.species, time);
-            } else if (time >= wander.until) wander = swimmer.wander = wanderTarget(pet.species, time);
+            if (!wander || time >= wander.until || Math.hypot(motion.x - wander.x, motion.y - wander.y) < 3)
+              wander = swimmer.wander = wanderTarget(pet.species, time, motion.x);
             target = {
               x: wander.x,
-              y: Math.max(15, Math.min(78, wander.y + Math.sin(time / 900 + phase) * 1.2)),
+              y: Math.max(12, Math.min(78, wander.y + Math.sin(time / 900 + phase) * 1.2)),
             };
           }
           const hunger = fishHunger(pet, now);
@@ -120,7 +120,7 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
         const sprite = sprites.get(pet.species) ?? sprites.get("clown")!;
         const x = motion.x * width / 100, y = motion.y * height / 100;
         const lengthOnScreen = length * Math.max(.32, Math.abs(Math.cos(motion.yaw)));
-        const bodyHeight = length * 70 / 110 * fishShape(pet, now) * (rival ? 1.22 : 1);
+        const bodyHeight = length * 70 / 110 * fishShape(pet, now);
         const direction = Math.cos(motion.yaw) < 0 ? -1 : 1;
         const tilt = motion.pitch * direction;
         const sin = Math.sin(tilt), cos = Math.cos(tilt);

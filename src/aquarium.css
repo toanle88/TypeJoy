@@ -279,11 +279,6 @@
   from { opacity:.95; transform:translate(-50%,-50%) scale(.18); }
   to { opacity:0; transform:translate(-50%,-50%) scale(1.62); }
 }
-.aq-contest {
-  position:absolute; z-index:9; transform:translate(-50%,-50%); pointer-events:none;
-  border:1px solid #e7bd76; border-radius:10px; padding:4px 9px; white-space:nowrap;
-  color:#6b461e; background:#fff3cf; font-size:.87rem; font-weight:850;
-}
 .aq-buried {
   position:absolute; z-index:4; pointer-events:none; width:9px; height:9px;
   transform:translate(-50%,-50%) rotate(45deg); background:#fff1a0; border:1px solid #fffcdb;

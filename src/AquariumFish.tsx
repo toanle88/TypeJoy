@@ -1,4 +1,4 @@
-import { contestTarget, startledTarget, type PlaySignals } from "./aquariumPlay";
+import { startledTarget, type PlaySignals } from "./aquariumPlay";
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { fishHabit, type FishShelter } from "./aquariumHabitat";
 import type { Feeding } from "./aquariumFeeding";
@@ -71,8 +71,7 @@ export function AquariumFish({ fish, now, selected, onSelect, index, feeding, en
       const {hunger, growth, environment} = current.current;
       const night = 1 - environment.light;
       const startled=!bait && startledTarget(fishKey,position,signals.current.tap,environment.shelters,time);
-      const rival=!bait && !startled && contestTarget(fishKey,feeding.current,signals.current.contest,time);
-      const rapid=!!(bait||startled||rival);
+      const rapid=!!(bait||startled);
       if (!rapid && (time >= nextTarget || sheltering && !environment.shelters.some(place =>
         place.cave === sheltering?.cave && place.x === sheltering.x && place.y === sheltering.y))) {
         const young = growth < 1;
@@ -98,7 +97,7 @@ export function AquariumFish({ fish, now, selected, onSelect, index, feeding, en
         const member = school ? school.findIndex(([key]) => key === fishKey) : 0;
         const rank = member % 4;
         const leader = school && rank > 0 ? school[member - rank][1].motion : undefined;
-        const destination = bait || startled || rival || (leader ? {
+        const destination = bait || startled || (leader ? {
           x: leader.x - Math.cos(leader.yaw) * (4 + rank * 2),
           y: leader.y + (rank % 2 ? -1 : 1) * (2 + rank),
         } : {...target});
@@ -133,7 +132,7 @@ export function AquariumFish({ fish, now, selected, onSelect, index, feeding, en
         position.width = fishWidth * scale;
         noseOffset = position.width * 25 / tankWidth;
       }
-      drawFish(context!, motion, reduced.matches ? 0 : time + index * 143, tailPhase, id, !!rival);
+      drawFish(context!, motion, reduced.matches ? 0 : time + index * 143, tailPhase, id);
       frame = requestAnimationFrame(animate);
     }
     frame = requestAnimationFrame(animate);

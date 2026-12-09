@@ -1,4 +1,4 @@
-import { contestTime, findContest, tapGlass, type Contest, type PlaySignals, type TankTap } from "./aquariumPlay";
+import { tapGlass, type PlaySignals, type TankTap } from "./aquariumPlay";
 import { AquariumSchool, detailedFishLimit } from "./AquariumSchool";
 import { AquariumAnimal, TankModel } from "./AquariumLife";
 import { aquariumPointer, tankPerspective } from "./aquariumView";
@@ -175,7 +175,6 @@ export function Aquarium({p}:{p:Profile}) {
   const [tool,setTool]=useState<Tool>("feed");
   const [sandBuild,setSandBuild]=useState(false);
   const [ripples,setRipples]=useState<TankTap>();
-  const [contest,setContest]=useState<Contest>();
   const [observing,setObserving]=useState<InvertebrateId>();
   const [closeAngle,setCloseAngle]=useState(0);
   const observed=invertebrateSpecies.find(animal=>animal.id===observing);
@@ -207,27 +206,7 @@ export function Aquarium({p}:{p:Profile}) {
   const hiddenFinds=sandFinds.filter(item=>!tank.decorations?.includes(item.id));
   const feeding = useRef<Feeding>({pellets: [], targets: new Map(), swimmers: new Map()});
   const signals = useRef<PlaySignals>({});
-  const homes = useRef(environment.shelters);
-  useEffect(()=>{homes.current=environment.shelters;feeding.current.sand=tank.sand;},[environment.shelters,tank.sand]);
-  useEffect(()=>{
-    let next=performance.now()+2300;
-    const timer=window.setInterval(()=>{
-      if(document.hidden) return;
-      const time=performance.now();
-      const existing=signals.current.contest;
-      if(existing && (time>=existing.start+contestTime || !feeding.current.swimmers.has(existing.visitor) ||
-        !feeding.current.swimmers.has(existing.defender))) {
-        signals.current.contest=undefined;
-        setContest(undefined);
-        next=time+6200;
-      }
-      const recentTap=signals.current.tap;
-      if(signals.current.contest || time<next || (recentTap && time-recentTap.time<3400)) return;
-      const found=findContest(homes.current,feeding.current,time);
-      if(found) {signals.current.contest=found;setContest(found);}
-    },330);
-    return ()=>clearInterval(timer);
-  },[]);
+  useEffect(()=>{feeding.current.sand=tank.sand;},[tank.sand]);
   const gesture = useRef<{pointerId: number; path: Point[]; cleaned: Set<number>} | null>(null);
   const lastScatter = useRef(0);
   function apply(action:Action, message:string, actionTime = Date.now()) {
@@ -292,8 +271,6 @@ export function Aquarium({p}:{p:Profile}) {
     if(previous && time-previous.time<145) return;
     const result=tapGlass(point,time,previous,feeding.current,width/Math.max(1,height));
     signals.current.tap=result;
-    signals.current.contest=undefined;
-    setContest(undefined);
     setRipples(result);
     setMsg(!result.fish.size?"Mặt kính rung nhẹ.":result.repeated
       ?"Cá ở gần đang tìm chỗ trú.":"Cá ở gần đã bơi tản ra.");
@@ -384,7 +361,6 @@ export function Aquarium({p}:{p:Profile}) {
         style={{left:sandSites[item.index].x+"%",top:sandSites[item.index].y+"%"}}/>)}
       {residents.includes("cherry-shrimp") && [42,44,46,48,50,52].map((x,index)=><i key={x} className="aq-shrimp-trace" aria-hidden="true"
         style={{left:x+"%",top:(sandSurface(x,tank.sand)+4)+"%",animationDelay:`${index*2.1-3}s`}}/>)}
-      {contest && <span className="aq-contest" role="status" style={{left:contest.home.x+"%",top:(contest.home.y-27)+"%"}}>Cá đang tranh chỗ</span>}
       {ripples && <i className="aq-tap-ring" key={ripples.time} aria-hidden="true"
         style={{left:ripples.point.x+"%",top:ripples.point.y+"%"}}/>}
       {tank.clutch && <div className="aq-clutch" role="img" aria-label="Hai trứng cá hề trong hang đá"
@@ -553,7 +529,7 @@ export function Aquarium({p}:{p:Profile}) {
       </div>}
       <details className="aq-guide"><summary>Cách chăm bể</summary>
         <p>Cá bắt đầu đói sau 24 giờ và chết nếu 72 giờ chưa ăn, kể cả khi bé đóng trò chơi. Tuổi thọ của cá trong trò chơi là 30 ngày.</p>
-        <p>Dùng ống hút trên nền cát và miếng lau trên kính. Khi cá tranh chỗ, bé có thể dời cây hoặc đặt thêm chỗ trú. Bật lọc để tạo dòng chảy và làm trong nước, hoặc thay một phần nước để thấy ngay hiệu quả. Cây lớn dần dưới đèn và giúp tăng ôxy.
+        <p>Dùng ống hút trên nền cát và miếng lau trên kính. Bật lọc để tạo dòng chảy và làm trong nước, hoặc thay một phần nước để thấy ngay hiệu quả. Cây lớn dần dưới đèn và giúp tăng ôxy.
           {hasAerator(tank) ? " Đồ sủi bọt đang giúp tăng ôxy." : ""}</p>
       </details>
     </section>

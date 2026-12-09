@@ -3,7 +3,7 @@ import { currentStrength, sedimentPoint, sedimentSlot } from "./aquariumHabitat"
 import type { FishMotion, Point } from "./fishMotion";
 
 type Pellet = Point & { servingId: string; index: number; releasedAt: number; expiresAt: number; drift: number; spread: number; landing: number };
-export type Swimmer = { species: string; motion: FishMotion; width: number; readyAt: number; wander?: Point & { until: number; dwellUntil?: number } };
+export type Swimmer = { species: string; motion: FishMotion; width: number; readyAt: number; wander?: Point & { until: number } };
 export type Feeding = {
   sand?: number[];
   pellets: Pellet[];
