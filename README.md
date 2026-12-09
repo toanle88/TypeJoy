@@ -13,13 +13,14 @@ TypeJoy is a Vietnamese typing app for children. Learners start with the home ro
 
 ## Run locally
 
-Use Node.js 22.12 or later and npm.
+Use Node.js 22.12 or later and pnpm (Corepack will pick up the pinned version from `package.json`):
 
 ```sh
 git clone https://github.com/toanle88/TypeJoy.git
 cd TypeJoy
-npm ci
-npm run dev
+corepack enable
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
 Open the local URL printed by Vite. The application runs entirely in the browser and requires no API keys or database.
@@ -27,8 +28,8 @@ Open the local URL printed by Vite. The application runs entirely in the browser
 ## Build and deploy
 
 ```sh
-npm run build
-npx vite preview
+pnpm build
+pnpm exec vite preview
 ```
 
 The build type-checks the source, bundles the app, and generates the offline service worker. To deploy, publish the contents of `dist/` at the root of an HTTPS origin. The manifest, icons, and service worker use root-relative paths. A deployment under a subpath such as `/TypeJoy/` requires adjusting those paths and the build configuration.
@@ -52,7 +53,7 @@ The worker uses a cached page when a navigation request fails to reach the serve
 
 ## Contributing
 
-Open an issue with the lesson, browser, and steps that reproduce a problem. For Vietnamese input bugs, include the input method, keystrokes, and expected text. For a pull request, run `npm run build` and describe how you checked the affected flow. Include screenshots for visible interface changes.
+Open an issue with the lesson, browser, and steps that reproduce a problem. For Vietnamese input bugs, include the input method, keystrokes, and expected text. For a pull request, run `pnpm build` and describe how you checked the affected flow. Include screenshots for visible interface changes.
 
 ## License
 
