@@ -13,7 +13,22 @@ function makeSwimmer(fish: PetFish): Swimmer {
   const x = 6 + (fish.key * 31.271 % 88);
   const y = Math.max(14, Math.min(78, habit.depth + (fish.key * 17 % 26) - 13));
   const motion: FishMotion = { x, y, yaw:fish.key % 2 ? 0 : Math.PI, vx:0, vy:0, pitch:0 };
-  return { species:fish.species, motion, width:0, readyAt:0 };
+  return { species:fish.species, motion, width:0, readyAt:0, wander:{x, y, until:0} };
+}
+
+// Most picks are uniform across the tank so some fish still visit — and
+// linger at — the glass; the rest are a triangular spread (mean of two
+// uniforms) peaked at the centre, favouring open water.
+function wanderTarget(speciesId: string, time: number): NonNullable<Swimmer["wander"]> {
+  const habit = fishHabit(speciesId);
+  const centred = (Math.random() + Math.random()) / 2;
+  const x = Math.random() < .6 ? 6 + Math.random() * 88 : 10 + centred * 80;
+  const y = habit.depth + ((Math.random() + Math.random()) / 2 - .5) * 2 * habit.range;
+  return {
+    x,
+    y: Math.max(15, Math.min(78, y)),
+    until: time + 3000 + Math.random() * 5000,
+  };
 }
 
 export function AquariumSchool({fish, now, selected, light, feeding, signals, shelters}: {
@@ -80,10 +95,24 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
         const rival=!bait && !startled && contestTarget(pet.key,feeding.current,signals.current.contest,time);
         const rapid=!!(bait||startled||rival);
         if (!reduced.matches || rapid) {
-          const target = bait || startled || rival || {
-            x:50 + Math.sin(time / (5700 + pet.key % 7 * 420) + phase) * 43,
-            y:Math.max(14,Math.min(80,school.depth + Math.sin(time / 4200 + phase * .173) * (school.range + 9))),
-          };
+          let target = bait || startled || rival;
+          if (!target) {
+            // Re-pick as soon as a fish arrives so it keeps swimming. The
+            // exception is an edge target, where it pauses briefly at the
+            // glass before moving on.
+            let wander = swimmer.wander;
+            if (!wander) wander = swimmer.wander = wanderTarget(pet.species, time);
+            else if (wander.dwellUntil !== undefined) {
+              if (time >= wander.dwellUntil) wander = swimmer.wander = wanderTarget(pet.species, time);
+            } else if (Math.hypot(motion.x - wander.x, motion.y - wander.y) < 3) {
+              if (wander.x < 18 || wander.x > 82) wander.dwellUntil = time + 1200 + Math.random() * 1800;
+              else wander = swimmer.wander = wanderTarget(pet.species, time);
+            } else if (time >= wander.until) wander = swimmer.wander = wanderTarget(pet.species, time);
+            target = {
+              x: wander.x,
+              y: Math.max(15, Math.min(78, wander.y + Math.sin(time / 900 + phase) * 1.2)),
+            };
+          }
           const hunger = fishHunger(pet, now);
           const energy = rapid ? bait ? 1 : .70 : (.65 + light * .35) * (hunger === "veryHungry" ? .5 : 1);
           steerFish(motion,target,elapsed*energy,rapid,width/height,bait ? length * 25 / width : 0,school.speed);
