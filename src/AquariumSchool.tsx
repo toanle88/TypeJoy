@@ -13,7 +13,8 @@ function makeSwimmer(fish: PetFish): Swimmer {
   const x = 6 + (fish.key * 31.271 % 88);
   const y = Math.max(14, Math.min(78, habit.depth + (fish.key * 17 % 26) - 13));
   const motion: FishMotion = { x, y, yaw:fish.key % 2 ? 0 : Math.PI, vx:0, vy:0, pitch:0 };
-  return { species:fish.species, motion, width:0, readyAt:0, wander:{x, y, until:0} };
+  const depth = (fish.key * 2654435761 % 1000) / 1000;
+  return { species:fish.species, motion, width:0, readyAt:0, wander:{x, y, until:0}, depth };
 }
 
 // Most X picks are local (a triangular offset from the fish's current
@@ -57,14 +58,18 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
     if (!layer || !context) return;
     const swimmers = feeding.current.swimmers;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-    // Rasterize the same species art once so a full tank only paints cached sprites.
+    // Rasterize each species once into four tail-phase frames so a full
+    // tank only paints cached sprites, but the tails still beat.
     const sprites = new Map(species.map(pet => {
-      const sprite = document.createElement("canvas");
-      sprite.width = 110;
-      sprite.height = 70;
-      const spriteContext = sprite.getContext("2d");
-      if (spriteContext) drawFish(spriteContext, {x:0,y:0,vx:0,vy:0,yaw:0,pitch:0}, 0, .12, pet.id);
-      return [pet.id,sprite];
+      const frames = Array.from({length:4}, (_, frameIndex) => {
+        const sprite = document.createElement("canvas");
+        sprite.width = 110;
+        sprite.height = 70;
+        const spriteContext = sprite.getContext("2d");
+        if (spriteContext) drawFish(spriteContext, {x:0,y:0,vx:0,vy:0,yaw:0,pitch:0}, 0, frameIndex * Math.PI / 2, pet.id);
+        return sprite;
+      });
+      return [pet.id,frames];
     }));
     let width = 1, height = 1, resolution = 1, frame = 0, previous = 0;
     const measure = () => {
@@ -87,14 +92,17 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
       const size = Math.max(28, Math.min(53, .32 * Math.sqrt(width * height / Math.min(Math.max(1, fish.length), 120))));
       context!.setTransform(resolution,0,0,resolution,0,0);
       context!.clearRect(0,0,width,height);
-      for (const pet of fish) {
+      // Paint far fish first so nearer lanes draw over them.
+      const ordered = [...fish].sort((a, b) => (swimmers.get(a.key)?.depth ?? .5) - (swimmers.get(b.key)?.depth ?? .5));
+      for (const pet of ordered) {
         const swimmer = swimmers.get(pet.key);
         if (!swimmer) continue;
         const { motion } = swimmer;
         const phase = pet.key * 9.631;
         const school = fishHabit(pet.species);
         const growth = juvenileScale(pet, now);
-        const length = size * (.76 + pet.key % 6 * .065) * growth;
+        const depth = swimmer.depth ?? .5;
+        const length = size * (.76 + pet.key % 6 * .065) * growth * (.78 + depth * .4);
         swimmer.width = length;
         const bait = feeding.current.targets.get(pet.key);
         const startled=!bait && startledTarget(pet.key,swimmer,signals.current.tap,shelters,time);
@@ -117,7 +125,9 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
           const energy = rapid ? bait ? 1 : .70 : (.65 + light * .35) * (hunger === "veryHungry" ? .5 : 1);
           steerFish(motion,target,elapsed*energy,rapid,width/height,bait ? length * 25 / width : 0,school.speed);
         }
-        const sprite = sprites.get(pet.species) ?? sprites.get("clown")!;
+        const tailPhase = reduced.matches && !rapid ? 0 : time / 1000 * (rapid ? 18 : 7 + school.speed * 4) + pet.key * 1.3;
+        const spriteFrames = sprites.get(pet.species) ?? sprites.get("clown")!;
+        const sprite = spriteFrames[Math.abs(Math.floor(tailPhase / (Math.PI / 2))) % 4];
         const x = motion.x * width / 100, y = motion.y * height / 100;
         const lengthOnScreen = length * Math.max(.32, Math.abs(Math.cos(motion.yaw)));
         const bodyHeight = length * 70 / 110 * fishShape(pet, now);
@@ -125,7 +135,7 @@ export function AquariumSchool({fish, now, selected, light, feeding, signals, sh
         const tilt = motion.pitch * direction;
         const sin = Math.sin(tilt), cos = Math.cos(tilt);
         context!.setTransform(cos*resolution*direction,sin*resolution*direction,-sin*resolution,cos*resolution,x*resolution,y*resolution);
-        context!.globalAlpha = .72 + pet.key % 7 * .043;
+        context!.globalAlpha = .58 + depth * .4;
         context!.drawImage(sprite,-lengthOnScreen/2,-bodyHeight/2,lengthOnScreen,bodyHeight);
         if (pet.key === selected) {
           context!.globalAlpha = 1;

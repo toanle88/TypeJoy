@@ -271,6 +271,15 @@ export function Aquarium({p}:{p:Profile}) {
     if(previous && time-previous.time<145) return;
     const result=tapGlass(point,time,previous,feeding.current,width/Math.max(1,height));
     signals.current.tap=result;
+    if (crowded) {
+      // Crowded fish have no clickable element, so select the nearest one.
+      let nearest:number|undefined, nearestDistance=7;
+      for (const [key, swimmer] of feeding.current.swimmers) {
+        const d=Math.hypot((swimmer.motion.x-point.x)*width/Math.max(1,height), swimmer.motion.y-point.y);
+        if (d < nearestDistance) { nearestDistance=d; nearest=key; }
+      }
+      if (nearest !== undefined) setSelectedKey(nearest);
+    }
     setRipples(result);
     setMsg(!result.fish.size?"Mặt kính rung nhẹ.":result.repeated
       ?"Cá ở gần đang tìm chỗ trú.":"Cá ở gần đã bơi tản ra.");
