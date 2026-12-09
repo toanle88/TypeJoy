@@ -129,7 +129,6 @@ export function Aquarium({p}:{p:Profile}) {
   const [now,setNow]=useState(Date.now);
   const [angle,setAngle]=useState(-12);
   const [selectedKey, setSelectedKey] = useState<number | null>(null);
-  const [sale,setSale]=useState<{action:Sale;name:string}|null>(null);
   const saved=p.aquarium || starterTank;
   const tank=settle(saved,now);
   const incubating = !!tank.clutch;
@@ -554,7 +553,7 @@ export function Aquarium({p}:{p:Profile}) {
       {!inventory.length && <p>Bé chưa có cá hoặc vật phẩm để bán.</p>}
       {inventory.map(row=><article className="panel aq-sale" key={row.action.kind+row.action.id}>
         <div><strong>{row.name}</strong><small>Đang có: {row.count}</small></div>
-        <button className="button outline" onClick={()=>setSale(row)}>Bán 1 · {salePrice(row.action)} sao</button>
+        <button className="button outline" onClick={()=>apply(row.action,"Đã bán "+row.name+" và nhận "+salePrice(row.action)+" sao.")}>Bán 1 · {salePrice(row.action)} sao</button>
       </article>)}
     </div> : <div className="aq-shop">{tab==="fish" ? species.map(f=><article className="panel aq-card" key={f.id}><div className="aq-art"><FishArt id={f.id}/></div><h3>{f.name}</h3><p>{tank.fish.filter(fish=>fish.species===f.id).length} con trong bể</p>{freeSlots<=0 ? <span>{tank.clutch ? "Đã giữ chỗ cho cá con" : "Bể đã đầy"}</span> : <button className="button outline" disabled={purchaseCount*f.cost>p.stars}
       onClick={()=>apply({type:"fish",id:f.id,count:purchaseCount},`Đã thả ${purchaseCount} ${f.name.toLowerCase()} vào bể!`)}>
@@ -584,11 +583,6 @@ export function Aquarium({p}:{p:Profile}) {
       <label className="aq-camera">Xoay mô hình
         <input type="range" min="-180" max="180" value={closeAngle} onChange={event=>setCloseAngle(Number(event.target.value))}/>
       </label>
-    </Modal>}
-    {sale && <Modal title={"Bán "+sale.name+"?"} onClose={()=>setSale(null)}>
-      <p>Bé sẽ nhận {salePrice(sale.action)} sao khi bán {sale.name}.</p>
-      <div className="action-row"><button className="button outline" onClick={()=>setSale(null)}>Giữ lại</button>
-      <button className="button primary" onClick={()=>{apply(sale.action,"Đã bán "+sale.name+" và nhận "+salePrice(sale.action)+" sao.");setSale(null);}}>Bán ngay</button></div>
     </Modal>}
   </div>;
 }
