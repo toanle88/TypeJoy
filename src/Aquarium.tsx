@@ -38,15 +38,15 @@ function FishArt({ id, still = false }: { id: string; still?: boolean }) {
       <stop stopColor="#fff" stopOpacity=".44"/><stop offset=".5" stopColor={fish.color} stopOpacity="0"/><stop offset="1" stopColor="#142844" stopOpacity=".52"/>
     </radialGradient></defs>
     <g className="aq-body">
-    <g><path className="aq-tail" fill={fish.accent} stroke="#294c6055" d={id === "betta" ? "M42 32Q4 -3 6 24Q-1 40 7 55Q18 64 43 40Z" : "M39 34Q19 28 8 17Q3 35 9 53Q24 46 39 38Z"}/>
+    <g><path className="aq-tail" fill={fish.accent} stroke="#294c6055" d={id === "betta" ? "M42 32Q4 -3 6 24Q-1 40 7 55Q18 64 43 40Z" : id === "guppy" ? "M42 30Q10 2 4 18Q14 35 5 54Q16 66 43 42Z" : "M39 34Q19 28 8 17Q3 35 9 53Q24 46 39 38Z"}/>
     <path fill={fish.accent} d="M40 26Q42 6 64 6L71 25M45 46Q52 66 65 61L70 44"/></g>
-    <ellipse cx="60" cy="35" rx="34" ry={id === "angel" ? 24 : 18} fill={fish.color}/>
+    <ellipse cx="60" cy="35" rx="34" ry={id === "angel" ? 24 : id === "cory" ? 20 : 18} fill={fish.color}/>
     <g>{id === "clown" || id === "angel" ? <g fill={fish.accent}><path d="M43 19Q51 34 41 50L47 52Q59 34 50 18Z"/><path d="M65 17Q72 24 68 33L73 31Q77 24 72 18Z"/></g> :
     <path d="M31 34Q48 24 66 33Q50 31 39 40Z" fill={fish.accent}/>}</g>
-    <ellipse cx="60" cy="35" rx="34" ry={id === "angel" ? 24 : 18} fill={'url(#'+shade+')'}/>
+    <ellipse cx="60" cy="35" rx="34" ry={id === "angel" ? 24 : id === "cory" ? 20 : 18} fill={'url(#'+shade+')'}/>
     <g><path className="aq-fin" fill={fish.accent} d="M65 36Q49 37 49 48Q61 49 65 36Z"/></g>
     <g className="aq-eye">{still ? <path d="M77 28l7 7m0-7-7 7" stroke="#344755" strokeWidth="2" strokeLinecap="round"/> : <><circle cx="80" cy="31" r="5.4" fill="#fff"/><circle cx="81" cy="31" r="3.4" fill="#243948"/><circle cx="82" cy="30" r="1" fill="#fff"/></>}</g>
-    <g><path d="M84 41Q89 44 92 39" fill="none" stroke="#58404e" strokeWidth="1.8"/></g>
+    <g>{id === "cory" ? <path d="M86 42Q92 46 97 44M85 45Q90 50 96 49" fill="none" stroke="#58404e" strokeWidth="1.4"/> : <path d="M84 41Q89 44 92 39" fill="none" stroke="#58404e" strokeWidth="1.8"/>}</g>
     </g>
   </svg>;
 }

@@ -34,8 +34,10 @@ const rings = [-30,-29,-26,-22,-18,-14,-10,-6,-2,2,6,10,14,18,22,26,29,30];
 const shapes: Record<string, {height:number; length:number; tail:number; spread:number; dorsal:number}> = {
   clown: {height:15,length:1,tail:25,spread:13,dorsal:21},
   tang: {height:17,length:.97,tail:25,spread:11,dorsal:21},
+  guppy: {height:11,length:.95,tail:34,spread:16,dorsal:14},
   angel: {height:21,length:.91,tail:23,spread:13,dorsal:29},
   betta: {height:13,length:.93,tail:28,spread:20,dorsal:23},
+  cory: {height:14,length:.92,tail:18,spread:9,dorsal:15},
   mint: {height:12,length:1.06,tail:25,spread:10,dorsal:18},
   royal: {height:16,length:1.02,tail:25,spread:14,dorsal:24},
 };

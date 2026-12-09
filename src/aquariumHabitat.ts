@@ -58,8 +58,10 @@ export function touchedSpots(points: Point[], from: Point, to: Point, width: num
 const habits = {
   clown: {speed: .88, depth: 57, range: 19, home: 26},
   tang: {speed: 1.2, depth: 34, range: 12, school: true},
+  guppy: {speed: 1.0, depth: 22, range: 10, school: true},
   angel: {speed: .72, depth: 47, range: 16},
   betta: {speed: .79, depth: 66, range: 15, home: 12},
+  cory: {speed: .62, depth: 72, range: 6},
   mint: {speed: 1.08, depth: 49, range: 10, school: true},
   royal: {speed: .95, depth: 61, range: 16, home: 85},
 } satisfies Record<string, {speed: number; depth: number; range: number; school?: boolean; home?: number}>;

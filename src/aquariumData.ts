@@ -5,8 +5,10 @@ import type { Point } from "./fishMotion";
 export const species = [
   { id: "clown", name: "Cá hề cam", color: "#ff9251", accent: "#fff2cc", cost: 10 },
   { id: "tang", name: "Cá đuôi vàng", color: "#4686ed", accent: "#ffe161", cost: 20 },
+  { id: "guppy", name: "Cá bảy màu", color: "#7ed0ff", accent: "#ff9e57", cost: 25 },
   { id: "angel", name: "Cá thiên thần", color: "#f9db57", accent: "#254969", cost: 30 },
   { id: "betta", name: "Cá xiêm hồng", color: "#f07598", accent: "#ba4085", cost: 40 },
+  { id: "cory", name: "Cá chuột", color: "#a98a68", accent: "#e6cf9f", cost: 45 },
   { id: "mint", name: "Cá ngọc lam", color: "#59d9b6", accent: "#276d91", cost: 50 },
   { id: "royal", name: "Cá tím hoàng gia", color: "#9b80ef", accent: "#ffc660", cost: 60 },
 ];
