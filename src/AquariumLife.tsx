@@ -10,7 +10,7 @@ function animate(time:number) {
 }
 
 export function TankModel({id,angle=0,motion="still",current=0}:{
-  id:string; angle?:number; motion?:"still"|"plant"|"snail"|"shrimp"|"shell"|"inspect"; current?:number;
+  id:string; angle?:number; motion?:"still"|"plant"|"snail"|"shrimp"|"shell"; current?:number;
 }) {
   const canvas=useRef<HTMLCanvasElement>(null);
   const started=useRef<number|undefined>(undefined);
@@ -28,11 +28,7 @@ export function TankModel({id,angle=0,motion="still",current=0}:{
       const elapsed=reduced.matches?0:(time-started.current)/1000;
       let yaw=angle*Math.PI/180+.29;
       let tilt=.23, sway=0, gesture=0;
-      if(motion==="inspect") {
-        yaw+=elapsed*.58;
-        tilt=.24+Math.sin(elapsed*.47)*.13;
-        gesture=id==="cherry-shrimp"?Math.sin(elapsed*8):.5+.5*Math.sin(elapsed*2.1);
-      } else if(motion==="snail"||motion==="shrimp") {
+      if(motion==="snail"||motion==="shrimp") {
         const period=id==="nerite"?62:id==="mystery"?37:26;
         const cycle=(elapsed%period)/period;
         const turn=Math.max(0,Math.min(1,(cycle-.43)/.14)) - Math.max(0,Math.min(1,(cycle-.91)/.09));
@@ -66,13 +62,11 @@ export function TankModel({id,angle=0,motion="still",current=0}:{
   return <canvas className="aq-mesh" ref={canvas} width={144} height={144} aria-hidden="true"/>;
 }
 
-export function AquariumAnimal({id,live=false,label,angle=0,onInspect}: {
-  id:InvertebrateId; live?:boolean; label?:string; angle?:number; onInspect?:()=>void;
+export function AquariumAnimal({id,live=false,label,angle=0}: {
+  id:InvertebrateId; live?:boolean; label?:string; angle?:number;
 }) {
   const motion=id==="sand-clam"?"shell":id==="cherry-shrimp"?"shrimp":"snail";
   const className=`aq-animal aq-animal-${id} ${live ? "aq-animal-live" : ""}`;
   const model=<TankModel id={id} motion={live?motion:"still"} angle={angle}/>;
-  return onInspect
-    ? <button type="button" className={className} aria-label={`Ngắm cận cảnh ${label}`} onClick={onInspect}>{model}</button>
-    : <span className={className} role={label?"img":undefined} aria-label={label} aria-hidden={label?undefined:true}>{model}</span>;
+  return <span className={className} role={label?"img":undefined} aria-label={label} aria-hidden={label?undefined:true}>{model}</span>;
 }

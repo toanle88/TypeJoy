@@ -301,25 +301,8 @@
   border-radius:50%; background:#966341; transform:rotate(-13deg); animation:aq-track 26s ease-out infinite;
 }
 @keyframes aq-track { 0%,3% {opacity:0;} 9%,22% {opacity:.42;} 58%,100% {opacity:0;} }
-button.aq-animal-live {
-  padding:0; border:0; border-radius:50%; background:none; color:inherit; cursor:zoom-in; pointer-events:auto;
-  min-height:44px;
-}
-button.aq-animal-live:focus-visible { outline:3px solid #fff1b5; outline-offset:1px; }
-.aq-close-up {
-  display:grid; place-items:center; position:relative; isolation:isolate; overflow:hidden;
-  height:clamp(200px,44vh,290px); border:2px solid #b3dad2; border-radius:15px;
-  background:radial-gradient(ellipse at 37% 4%,#cefae7 0%,transparent 56%),
-    linear-gradient(#82d9cd,#2d8294 82%,#bf9c79 83%,#d4b493 100%);
-}
-.aq-close-up .aq-mesh { width:min(95%,330px); margin-top:-22%; }
-.aq-close-food { position:absolute; left:65%; top:72%; display:flex; gap:5px; }
-.aq-close-food i { width:5px; height:4px; border-radius:50%; background:#ac713f; animation:aq-snack 2.2s infinite; }
-.aq-close-food i:nth-child(2) { animation-delay:-.74s; }
-.aq-close-food i:nth-child(3) { animation-delay:-1.4s; }
-@keyframes aq-snack { 0%,42% {opacity:.95;} 70%,100% {opacity:0;} }
 @media(prefers-reduced-motion:reduce) {
   .aq-tap-ring { animation-name:aq-knock-still; transform:translate(-50%,-50%) scale(.8); }
-  .aq-buried,.aq-shrimp-trace,.aq-close-food i { animation:none; }
+  .aq-buried,.aq-shrimp-trace { animation:none; }
 }
 @keyframes aq-knock-still { from {opacity:.86;} to {opacity:0;} }

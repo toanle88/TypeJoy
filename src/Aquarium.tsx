@@ -15,7 +15,7 @@ import {
   algaeAmounts, aquariumCave, aquariumDecorations, canNest, clutchSize, decorationPosition, juvenileScale,
   sedimentAmounts, maxServings, pelletsPerServing, tankCapacity, tankInvertebrates, invertebrateSpecies, batchSizes,
   MAX_TANKS, nextTankCost, addTankEntry, removeTankEntry, renameTankEntry, isEmptyTank,
-  type Sale, type SaleKind, type Ornament, type Action, type Bite, type InvertebrateId, type TankEntry,
+  type Sale, type SaleKind, type Ornament, type Action, type Bite, type TankEntry,
 } from "./aquariumData";
 import { updateProfile, type Profile } from "./model";
 import { Modal, StarIcon } from "./ui";
@@ -307,9 +307,6 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
   const [tool,setTool]=useState<Tool>("feed");
   const [sandBuild,setSandBuild]=useState(false);
   const [ripples,setRipples]=useState<TankTap>();
-  const [observing,setObserving]=useState<InvertebrateId>();
-  const [closeAngle,setCloseAngle]=useState(0);
-  const observed=invertebrateSpecies.find(animal=>animal.id===observing);
   const schedule = tank.lightSchedule;
   const [startTime, setStartTime] = useState(() => clockLabel((schedule ?? defaultLightSchedule).start));
   const [endTime, setEndTime] = useState(() => clockLabel((schedule ?? defaultLightSchedule).end));
@@ -473,7 +470,7 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
     return <button className="button outline" disabled={locked || price>p.stars} onClick={()=>apply(action,label)}>{price>p.stars && !locked ? "Cần thêm "+(price-p.stars)+" sao" : price ? "Mua · "+price+" sao" : "Dùng bể này"}</button>;
   }
   return <>
-    <div className="page-heading"><h1>{entry.name}</h1><p>Chạm vào cá để xem tình trạng, hoặc chạm vào ốc, sò, tép để ngắm cận cảnh.</p></div>
+    <div className="page-heading"><h1>{entry.name}</h1><p>Chạm vào cá để xem tình trạng của cá.</p></div>
     <div className="aq-toolbar" role="group" aria-label="Dụng cụ bể cá">
       {aquariumTools.map(({id, label, Icon}) => <button key={id} type="button" className="button outline"
         aria-pressed={tool === id} onClick={() => selectTool(id)}><Icon size={18}/>{label}</button>)}
@@ -535,8 +532,7 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
         style={{left:algaeSites[i].x+"%",top:algaeSites[i].y+"%",opacity:.23+amount*.47,scale:.68+amount*.64,
           rotate:`${i * 29}deg`}}/>)}
       {invertebrateSpecies.filter(animal => residents.includes(animal.id)).map(animal =>
-        <AquariumAnimal key={animal.id} id={animal.id} label={animal.name} angle={angle} live
-          onInspect={()=>{setCloseAngle(0);setObserving(animal.id);}}/>)}
+        <AquariumAnimal key={animal.id} id={animal.id} label={animal.name} angle={angle} live/>)}
       <span className="aq-location"><Waves size={16}/>{scene.name}</span>
       <span className="aq-water-label"><Droplets size={17}/>{waterLabel(tank)}</span>
       <span className="aq-phase">{lit > 0 ? <Sun size={15}/> : <Moon size={15}/>} {dayLabel}</span>
@@ -712,17 +708,5 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
       {d.kind === "pump" && <p>Sủi bọt để tăng ôxy trong bể.</p>}
       {tank.decorations?.includes(d.id) ? <span className="chip green">Đã đặt trong bể</span> : buy("Đã đặt "+d.name+" vào bể!",d.cost,{type:"decor",id:d.id})}
     </article>) : scenes.map(s=><article className="panel aq-card" key={s.id}><div className="aq-art" style={{background:'linear-gradient(130deg,'+s.colors.join(",")+')'}}>{s.icon}</div><h3>{s.name}</h3>{tank.scene===s.id ? <span className="chip green">Đang sử dụng</span> : buy("Đã chuyển sang "+s.name+".",tank.scenes.includes(s.id)?0:s.cost,{type:"scene",id:s.id})}</article>)}</div>}
-    {observed && <Modal title={`Ngắm cận cảnh ${observed.name}`} onClose={()=>setObserving(undefined)}>
-      <div className="aq-close-up">
-        <TankModel id={observed.id} motion="inspect" angle={closeAngle}/>
-        {observed.id==="cherry-shrimp" && <div className="aq-close-food" aria-hidden="true"><i/><i/><i/></div>}
-      </div>
-      <p>{observed.description} {observed.id==="sand-clam" ? "Nhìn mép vỏ đang hé rồi khép lại."
-        : observed.id==="cherry-shrimp" ? "Nhìn đôi chân nhỏ khua dưới bụng để nhặt vụn ăn."
-        : "Nhìn vân trên vỏ và hai chiếc râu khi ốc xoay người."}</p>
-      <label className="aq-camera">Xoay mô hình
-        <input type="range" min="-180" max="180" value={closeAngle} onChange={event=>setCloseAngle(Number(event.target.value))}/>
-      </label>
-    </Modal>}
   </>;
 }
