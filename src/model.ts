@@ -1,4 +1,4 @@
-import type { SavedTank } from "./aquariumData";
+import { MAX_TANKS, makeTankEntry, starterTank, type TankEntry } from "./aquariumData";
 import { useSyncExternalStore } from "react";
 import { lessons, type Kind, type Lesson } from "./content";
 
@@ -29,7 +29,8 @@ export type Draft = {
   stamp: string;
 };
 export type Profile = {
-  aquarium?: SavedTank;
+  tanks: TankEntry[];
+  activeTankId: string;
   id: string;
   name: string;
   age: number;
@@ -53,12 +54,28 @@ export const dayKey = (date = new Date()) =>
   ].join("-");
 export const dayIndex = () =>
   Math.floor(Date.parse(dayKey() + "T00:00:00Z") / 86400000);
-export const makeProfile = (name: string, age: number): Profile => ({
+const starterEntry = () => makeTankEntry("Bể cá của bé", starterTank);
+function normalizeTanks(p: Profile): Profile {
+  const valid = (Array.isArray(p.tanks) ? p.tanks : []).filter(entry =>
+    entry && typeof entry.id === "string" && typeof entry.name === "string" && !!entry.tank
+    && Array.isArray(entry.tank.fish)).slice(0, MAX_TANKS);
+  const tanks = valid.length ? valid
+    : [makeTankEntry("Bể cá của bé", (p as Profile & { aquarium?: unknown }).aquarium as TankEntry["tank"] || starterTank)];
+  if (!tanks.some(entry => Array.isArray(entry.tank.fish)))
+    tanks[0] = { ...tanks[0], tank: starterTank };
+  delete (p as Profile & { aquarium?: unknown }).aquarium;
+  return { ...p, tanks, activeTankId: tanks.some(entry => entry.id === p.activeTankId) ? p.activeTankId : tanks[0].id };
+}
+export const makeProfile = (name: string, age: number): Profile => {
+  const entry = starterEntry();
+  return {
   id: crypto.randomUUID(),
   name,
   age,
   goal: 10,
   stars: 0,
+  tanks: [entry],
+  activeTankId: entry.id,
   history: [],
   custom: [],
   owned: ["rabbit"],
@@ -66,7 +83,8 @@ export const makeProfile = (name: string, age: number): Profile => ({
   outfit: "",
   decor: "",
   activity: {},
-});
+  };
+};
 const KEY = "be-vui-go-chu-v1";
 function initial(): Data {
   const p = makeProfile("Bé Mầm", 7);
@@ -80,7 +98,7 @@ function read(): Data | null {
       Array.isArray(v.profiles) &&
       v.profiles.some((p: Profile) => p.id === v.active)
     )
-      return v;
+      return { ...v, profiles: v.profiles.map((p: Profile) => normalizeTanks(p)) };
   } catch {}
   return null;
 }

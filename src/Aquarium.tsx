@@ -7,13 +7,15 @@ import { algaeSites, algaeVisible, currentStrength, debrisVisible, groundPositio
 import { redirectPellets, scatterPellets, type Feeding } from "./aquariumFeeding";
 import { aquariumLight, clockLabel, defaultLightSchedule, validSchedule } from "./aquariumLight";
 import { AquariumFish, type SwimEnvironment } from "./AquariumFish";
-import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
-import { Brush, Droplets, Fish, Hand, Lightbulb, Moon, Move, Shell, Shovel, Sun, Sparkles, Waves, Wheat, Filter } from "lucide-react";
+import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from "react";
+import { Brush, Droplets, Fish, Hand, Lightbulb, Moon, Move, Pencil, Plus, Shell, Shovel, Sun, Sparkles, Trash2, Waves, Wheat, Filter } from "lucide-react";
 import {
-  act, scenes, species, starterTank, ornaments, settle, DAY, hungerLimit, fishLifespan, fishHunger,
+  act, scenes, species, ornaments, settle, DAY, hungerLimit, fishLifespan, fishHunger,
   fishName, fishShape, hasAerator, isPlant, waterLabel, salePrice,
   algaeAmounts, aquariumCave, aquariumDecorations, canNest, clutchSize, decorationPosition, juvenileScale,
-  sedimentAmounts, maxServings, pelletsPerServing, tankCapacity, tankInvertebrates, invertebrateSpecies, batchSizes, type Sale, type SaleKind, type Ornament, type Action, type Bite, type InvertebrateId,
+  sedimentAmounts, maxServings, pelletsPerServing, tankCapacity, tankInvertebrates, invertebrateSpecies, batchSizes,
+  MAX_TANKS, nextTankCost, addTankEntry, removeTankEntry, renameTankEntry, isEmptyTank,
+  type Sale, type SaleKind, type Ornament, type Action, type Bite, type InvertebrateId, type TankEntry,
 } from "./aquariumData";
 import { updateProfile, type Profile } from "./model";
 import { Modal, StarIcon } from "./ui";
@@ -126,10 +128,140 @@ function Reef({angle,sand}:{angle:number; sand?:number[]}) {
   </>;
 }
 export function Aquarium({p}:{p:Profile}) {
+  const tanks=p.tanks;
+  const active=tanks.find(entry=>entry.id===p.activeTankId) ?? tanks[0];
+  const [now,setNow]=useState(Date.now);
+  const [msg,setMsg]=useState("");
+  const [renaming,setRenaming]=useState(false);
+  const [nameDraft,setNameDraft]=useState(active.name);
+  const [confirmDelete,setConfirmDelete]=useState(false);
+  const profileId=p.id;
+  useEffect(()=>{
+    const tick=()=>setNow(Date.now());
+    const timer=window.setInterval(tick,15000);
+    window.addEventListener("focus",tick);
+    return ()=>{clearInterval(timer); window.removeEventListener("focus",tick);};
+  },[]);
+  // Settle every tank once on open so background tanks catch up (hunger, deaths,
+  // hatching) and their counts in the switcher are honest. tanks is the
+  // opening list; this intentionally runs only when the profile changes.
+  useEffect(()=>{
+    const at=Date.now();
+    let changed=false;
+    const settled=tanks.map(entry=>{
+      const settledTank=settle(entry.tank,at);
+      const beforeBodies=entry.tank.version===2?entry.tank.bodies.length:-1;
+      const beforeServings=entry.tank.version===2?(entry.tank.servings?.length ?? 0):-1;
+      const beforeClutch=entry.tank.version===2?entry.tank.clutch:undefined;
+      if(entry.tank.version!==2 || settledTank.bodies.length!==beforeBodies
+        || settledTank.servings?.length!==beforeServings || settledTank.clutch!==beforeClutch) changed=true;
+      return {...entry,tank:settledTank};
+    });
+    if(!changed) return;
+    updateProfile(profileId, profile=>({...profile,
+      tanks:profile.tanks.map(entry=>settled.find(item=>item.id===entry.id) ?? entry)}));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  },[profileId]);
+  const summaries=tanks.map(entry=>{
+    const settledTank=settle(entry.tank,now);
+    return {entry, fish:settledTank.fish.length,
+      hungry:settledTank.fish.filter(fish=>fishHunger(fish,now)!=="fed").length,
+      bodies:settledTank.bodies.length, empty:isEmptyTank(settledTank)};
+  });
+  const cost=nextTankCost(tanks.length);
+  const atCap=tanks.length>=MAX_TANKS;
+  const activeSummary=summaries.find(item=>item.entry.id===active.id);
+  const deletable=tanks.length>1 && !!activeSummary?.empty;
+  function selectTank(entry:TankEntry) {
+    if(entry.id===active.id) return;
+    setRenaming(false);
+    setNameDraft(entry.name);
+    setMsg("");
+    setConfirmDelete(false);
+    updateProfile(p.id, profile=>({...profile,activeTankId:entry.id}));
+  }
+  function createTank() {
+    let createdName="";
+    let ok=false;
+    updateProfile(p.id, profile=>{
+      const added=addTankEntry(profile.tanks,profile.stars);
+      if(!added) return profile;
+      ok=true;
+      createdName=added.entry.name;
+      return {...profile,stars:added.stars,tanks:added.tanks,activeTankId:added.entry.id};
+    });
+    setRenaming(false);
+    setMsg(ok?`Đã thêm ${createdName}! Bé có thể đổi tên bể.`:"Bé xem lại số sao và số bể nhé.");
+  }
+  function saveName(event: FormEvent) {
+    event.preventDefault();
+    let ok=false;
+    updateProfile(p.id, profile=>{
+      const next=renameTankEntry(profile.tanks,active.id,nameDraft);
+      if(!next) return profile;
+      ok=true;
+      return {...profile,tanks:next};
+    });
+    if(ok) { setRenaming(false); setMsg(`Đã đổi tên bể thành “${nameDraft.trim()}”.`); }
+  }
+  function deleteTank() {
+    let ok=false;
+    updateProfile(p.id, profile=>{
+      const next=removeTankEntry(profile.tanks,active.id);
+      if(!next) return profile;
+      ok=true;
+      return {...profile,tanks:next,activeTankId:next[0].id};
+    });
+    setConfirmDelete(false);
+    setRenaming(false);
+    setMsg(ok?"Đã xóa bể trống.":"Chưa xóa được bể này.");
+  }
+  return <div className="aquarium">
+    <div className="aq-tank-switcher">
+      <div className="aq-tank-tabs" role="group" aria-label="Danh sách bể cá">
+        {summaries.map(({entry,fish,hungry,bodies})=>{
+          const label=`${entry.name}: ${fish} con cá${hungry?`, ${hungry} con đang đói`:""}${bodies?`, ${bodies} con cá đã chết`:""}`;
+          return <button key={entry.id} type="button" className={entry.id===active.id?"aq-tank-tab active":"aq-tank-tab"}
+            aria-pressed={entry.id===active.id} aria-label={label} onClick={()=>selectTank(entry)}>
+            <strong>{entry.name}</strong>
+            <small>{fish} cá{hungry?` · ${hungry} đói`:""}{bodies?` · ${bodies} chết`:""}</small>
+          </button>;
+        })}
+      </div>
+      <div className="aq-tank-actions">
+        <button type="button" className="button outline" disabled={atCap || p.stars<cost} onClick={createTank}>
+          <Plus size={18}/>{atCap?`Đã đủ ${MAX_TANKS} bể`:`Thêm bể · ${cost} sao`} ({tanks.length}/{MAX_TANKS})
+        </button>
+        {renaming ? <form className="aq-rename" onSubmit={saveName}>
+          <input aria-label="Tên bể mới" value={nameDraft} maxLength={40} autoFocus
+            onChange={event=>setNameDraft(event.target.value)}/>
+          <button type="submit" className="button primary">Lưu tên</button>
+          <button type="button" className="button outline" onClick={()=>setRenaming(false)}>Hủy</button>
+        </form> : <button type="button" className="button outline" onClick={()=>{setNameDraft(active.name);setRenaming(true);}}>
+          <Pencil size={16}/>Đổi tên
+        </button>}
+        {deletable && <button type="button" className="button outline aq-danger" onClick={()=>setConfirmDelete(true)}>
+          <Trash2 size={16}/>Xóa bể trống
+        </button>}
+      </div>
+      {msg && <p role="status" className="aq-msg">{msg}</p>}
+    </div>
+    <TankView key={active.id} p={p} entry={active}/>
+    {confirmDelete && <Modal title={`Xóa “${active.name}”?`} onClose={()=>setConfirmDelete(false)}>
+      <p>Bể này đang trống (không có cá). Đồ trang trí trong bể sẽ bị xóa cùng và không được hoàn sao.</p>
+      <div className="flex" style={{gap:10,flexWrap:"wrap"}}>
+        <button type="button" className="button outline" onClick={()=>setConfirmDelete(false)}>Không xóa</button>
+        <button type="button" className="button primary" onClick={deleteTank}>Xóa bể trống</button>
+      </div>
+    </Modal>}
+  </div>;
+}
+
+function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
   const [now,setNow]=useState(Date.now);
   const [angle,setAngle]=useState(-12);
   const [selectedKey, setSelectedKey] = useState<number | null>(null);
-  const saved=p.aquarium || starterTank;
+  const saved=entry.tank;
   const tank=settle(saved,now);
   const incubating = !!tank.clutch;
   useEffect(()=>{
@@ -142,9 +274,10 @@ export function Aquarium({p}:{p:Profile}) {
     if (saved.version === 2 && tank.bodies.length === saved.bodies.length &&
       tank.servings?.length === saved.servings?.length && tank.clutch === saved.clutch) return;
     updateProfile(p.id, profile => ({
-      ...profile, aquarium: settle(profile.aquarium || starterTank, Date.now()),
+      ...profile,
+      tanks: profile.tanks.map(item => item.id === entry.id ? { ...item, tank: settle(item.tank, Date.now()) } : item),
     }));
-  }, [saved, tank.bodies.length, tank.servings?.length, tank.clutch, p.id]);
+  }, [saved, tank.bodies.length, tank.servings?.length, tank.clutch, p.id, entry.id]);
   const hungry = tank.fish.filter(fish => fishHunger(fish, now) !== "fed").length;
   const selected = tank.fish.find(fish => fish.key === selectedKey);
   const selectedBody = tank.bodies.find(fish => fish.key === selectedKey);
@@ -211,10 +344,13 @@ export function Aquarium({p}:{p:Profile}) {
   function apply(action:Action, message:string, actionTime = Date.now()) {
     let ok=false;
     updateProfile(p.id, profile=>{
-      const next=act(profile.aquarium || starterTank,profile.stars,action,actionTime);
+      const current=profile.tanks.find(item=>item.id===entry.id);
+      if(!current) return profile;
+      const next=act(current.tank,profile.stars,action,actionTime);
       if(!next) return profile;
       ok=true;
-      return {...profile,stars:next.stars,aquarium:next.tank};
+      return {...profile,stars:next.stars,
+        tanks:profile.tanks.map(item=>item.id===entry.id?{...item,tank:next.tank}:item)};
     });
     setNow(actionTime);
     setMsg(ok ? message : "Bé xem lại số sao và vật phẩm trong bể nhé.");
@@ -222,13 +358,17 @@ export function Aquarium({p}:{p:Profile}) {
   }
 
   const profileId = p.id;
+  const tankId = entry.id;
   const eat = useCallback((bites: Bite[], time: number) => {
     updateProfile(profileId, profile => {
-      const next = act(profile.aquarium || starterTank, profile.stars, {type:"eat", bites}, time);
-      return next ? {...profile, aquarium:next.tank} : profile;
+      const current = profile.tanks.find(item => item.id === tankId);
+      if (!current) return profile;
+      const next = act(current.tank, profile.stars, {type:"eat", bites}, time);
+      return next ? {...profile,
+        tanks: profile.tanks.map(item => item.id === tankId ? {...item, tank: next.tank} : item)} : profile;
     });
     setNow(time);
-  }, [profileId]);
+  }, [profileId, tankId]);
 
   function feed(path: Point[]) {
     const time = Date.now();
@@ -332,8 +472,8 @@ export function Aquarium({p}:{p:Profile}) {
   function buy(label:string,price:number,action:Action,locked=false) {
     return <button className="button outline" disabled={locked || price>p.stars} onClick={()=>apply(action,label)}>{price>p.stars && !locked ? "Cần thêm "+(price-p.stars)+" sao" : price ? "Mua · "+price+" sao" : "Dùng bể này"}</button>;
   }
-  return <div className="aquarium">
-    <div className="page-heading"><h1>Bể cá của bé</h1><p>Chạm vào cá để xem tình trạng, hoặc chạm vào ốc, sò, tép để ngắm cận cảnh.</p></div>
+  return <>
+    <div className="page-heading"><h1>{entry.name}</h1><p>Chạm vào cá để xem tình trạng, hoặc chạm vào ốc, sò, tép để ngắm cận cảnh.</p></div>
     <div className="aq-toolbar" role="group" aria-label="Dụng cụ bể cá">
       {aquariumTools.map(({id, label, Icon}) => <button key={id} type="button" className="button outline"
         aria-pressed={tool === id} onClick={() => selectTool(id)}><Icon size={18}/>{label}</button>)}
@@ -584,5 +724,5 @@ export function Aquarium({p}:{p:Profile}) {
         <input type="range" min="-180" max="180" value={closeAngle} onChange={event=>setCloseAngle(Number(event.target.value))}/>
       </label>
     </Modal>}
-  </div>;
+  </>;
 }

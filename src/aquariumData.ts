@@ -114,6 +114,40 @@ export const starterTank: SavedTank = {
   decorations: ["kelp"],
 };
 
+export const MAX_TANKS = 10;
+export type TankEntry = { id: string; name: string; tank: SavedTank; createdAt: number };
+export function nextTankCost(tankCount: number) {
+  return tankCount < 1 ? 0 : 30 + (tankCount - 1) * 20;
+}
+export function makeTankEntry(name: string, tank: SavedTank, now = Date.now()): TankEntry {
+  return { id: crypto.randomUUID(), name: name.trim().slice(0, 40) || "Bể cá của bé", tank, createdAt: now };
+}
+export function isEmptyTank(saved: SavedTank) {
+  return !saved.fish.length && (saved.version !== 2 || (!saved.bodies.length && !saved.clutch));
+}
+export function addTankEntry(tanks: TankEntry[], stars: number, now = Date.now()):
+  { tanks: TankEntry[]; stars: number; entry: TankEntry } | undefined {
+  if (tanks.length >= MAX_TANKS) return;
+  const cost = nextTankCost(tanks.length);
+  if (stars < cost) return;
+  const entry = makeTankEntry(`Bể ${tanks.length + 1}`, {
+    fish: ["clown"], food: 5, clam: false, feeds: 0, scenes: ["lagoon"], scene: "lagoon",
+    decorations: ["kelp"],
+  }, now);
+  return { tanks: [...tanks, entry], stars: stars - cost, entry };
+}
+export function removeTankEntry(tanks: TankEntry[], id: string) {
+  if (tanks.length <= 1) return;
+  const target = tanks.find(entry => entry.id === id);
+  if (!target || !isEmptyTank(target.tank)) return;
+  return tanks.filter(entry => entry.id !== id);
+}
+export function renameTankEntry(tanks: TankEntry[], id: string, name: string) {
+  const trimmed = name.trim().slice(0, 40);
+  if (!trimmed || !tanks.some(entry => entry.id === id)) return;
+  return tanks.map(entry => entry.id === id ? { ...entry, name: trimmed } : entry);
+}
+
 export function isPlant(item: Ornament) {
   return !!item.kind && item.kind !== "pump" && item.kind !== "cave";
 }
