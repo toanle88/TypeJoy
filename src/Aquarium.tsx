@@ -1,14 +1,14 @@
 import { tapGlass, type PlaySignals, type TankTap } from "./aquariumPlay";
 import { AquariumSchool, detailedFishLimit } from "./AquariumSchool";
 import { AquariumAnimal, TankModel } from "./AquariumLife";
-import { aquariumPointer, tankPerspective } from "./aquariumView";
+import { aquariumPointer, savedViewAngle, saveViewAngle, tankPerspective } from "./aquariumView";
 import { AquariumFood } from "./AquariumFood";
 import { algaeSites, algaeVisible, currentStrength, debrisVisible, groundPosition, sandSurface, sandDivisions, sandFinds, sandX, sedimentPoint, touchedSpots } from "./aquariumHabitat";
 import { redirectPellets, scatterPellets, type Feeding } from "./aquariumFeeding";
 import { aquariumLight, clockLabel, defaultLightSchedule, validSchedule } from "./aquariumLight";
 import { AquariumFish, type SwimEnvironment } from "./AquariumFish";
 import { useCallback, useEffect, useId, useRef, useState, type FormEvent, type PointerEvent } from "react";
-import { Brush, Droplets, Fish, Hand, Lightbulb, Moon, Move, Pencil, Plus, Shell, Shovel, Sun, Sparkles, Trash2, Waves, Wheat, Filter } from "lucide-react";
+import { Brush, Droplets, Fish, Hand, Lightbulb, Maximize2, Moon, Move, Pencil, Plus, Shell, Shovel, Sun, Sparkles, Trash2, Waves, Wheat, Filter, X } from "lucide-react";
 import {
   act, scenes, species, ornaments, settle, DAY, hungerLimit, fishLifespan, fishHunger,
   fishName, fishShape, hasAerator, isPlant, waterLabel, salePrice,
@@ -259,8 +259,67 @@ export function Aquarium({p}:{p:Profile}) {
 
 function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
   const [now,setNow]=useState(Date.now);
-  const [angle,setAngle]=useState(-12);
+  const [angle,setAngle]=useState(()=>savedViewAngle(entry.id));
   const [selectedKey, setSelectedKey] = useState<number | null>(null);
+  const [observing,setObserving]=useState(false);
+  const [theatre,setTheatre]=useState(false);
+  const [exitVisible,setExitVisible]=useState(true);
+  const stageRef=useRef<HTMLDivElement>(null);
+  const exitTimer=useRef<number|undefined>(undefined);
+  function wakeExitButton() {
+    setExitVisible(true);
+    window.clearTimeout(exitTimer.current);
+    exitTimer.current=window.setTimeout(()=>setExitVisible(false),4000);
+  }
+  async function enterObserving() {
+    setObserving(true);
+    setTheatre(false);
+    wakeExitButton();
+    const stage=stageRef.current;
+    if (document.fullscreenEnabled && stage?.requestFullscreen) {
+      try { await stage.requestFullscreen(); return; }
+      catch { setTheatre(true); return; }
+    }
+    setTheatre(true);
+  }
+  function exitObserving() {
+    window.clearTimeout(exitTimer.current);
+    if (document.fullscreenElement) void document.exitFullscreen().catch(()=>{});
+    setObserving(false);
+    setTheatre(false);
+  }
+  useEffect(()=>{
+    if (!observing || theatre) return;
+    const onChange=()=>{ if (!document.fullscreenElement) setObserving(false); };
+    document.addEventListener("fullscreenchange",onChange);
+    return ()=>document.removeEventListener("fullscreenchange",onChange);
+  },[observing,theatre]);
+  useEffect(()=>{
+    if (!observing || !theatre) return;
+    const onKey= (event:KeyboardEvent)=>{ if (event.key === "Escape") exitObserving(); };
+    window.addEventListener("keydown",onKey);
+    return ()=>window.removeEventListener("keydown",onKey);
+  },[observing,theatre]);
+  useEffect(()=>{
+    if (!theatre) return;
+    const previous=document.body.style.overflow;
+    document.body.style.overflow="hidden";
+    return ()=>{document.body.style.overflow=previous;};
+  },[theatre]);
+  useEffect(()=>{
+    if (!observing) return;
+    return ()=>{
+      window.clearTimeout(exitTimer.current);
+      if (document.fullscreenElement) void document.exitFullscreen().catch(()=>{});
+    };
+  },[observing]);
+  const angleRef=useRef(angle);
+  angleRef.current=angle;
+  useEffect(()=>{
+    const timer=window.setTimeout(()=>saveViewAngle(entry.id,angle),400);
+    return ()=>window.clearTimeout(timer);
+  },[angle,entry.id]);
+  useEffect(()=>()=>saveViewAngle(entry.id,angleRef.current),[entry.id]);
   const saved=entry.tank;
   const tank=settle(saved,now);
   const incubating = !!tank.clutch;
@@ -470,6 +529,7 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
     return <button className="button outline" disabled={locked || price>p.stars} onClick={()=>apply(action,label)}>{price>p.stars && !locked ? "Cần thêm "+(price-p.stars)+" sao" : price ? "Mua · "+price+" sao" : "Dùng bể này"}</button>;
   }
   return <>
+    {!observing && <>
     <div className="page-heading"><h1>{entry.name}</h1><p>Chạm vào cá để xem tình trạng của cá.</p></div>
     <div className="aq-toolbar" role="group" aria-label="Dụng cụ bể cá">
       {aquariumTools.map(({id, label, Icon}) => <button key={id} type="button" className="button outline"
@@ -486,7 +546,11 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
         aria-valuetext={angle===0?"Chính diện":`${Math.abs(angle)} độ sang ${angle<0?"trái":"phải"}`}
         onChange={event=>setAngle(Number(event.target.value))}/>
       <button type="button" className="button outline" onClick={()=>setAngle(0)}>Chính diện</button>
+      <button type="button" className="button outline" onClick={()=>void enterObserving()}><Maximize2 size={18}/>Ngắm bể</button>
     </div>
+    </>}
+    <div ref={stageRef} className={"aq-observe-stage"+(observing?" aq-observing":"")+(theatre?" aq-theatre":"")}
+      onPointerMove={observing ? wakeExitButton : undefined} onPointerDown={observing ? wakeExitButton : undefined}>
     <div className="aq-perspective" style={{paddingBlock:`clamp(10px, ${Math.abs(angle)*.23}vw, 97px)`}}>
       <div className="aq-view" style={{perspective:tankPerspective}}>
         <div className="aq-glass-box" style={{transform:`rotateY(${angle}deg)`}}>
@@ -494,15 +558,15 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
           <div className="aq-glass-side aq-glass-left" aria-hidden="true"/>
           <div className="aq-glass-side aq-glass-right" aria-hidden="true"/>
           <div className="aq-glass-floor" aria-hidden="true"/>
-    <div className={`aq-frame ${tank.filterOn ? "aq-has-flow" : ""} ${tool === "vacuum" || tool === "wipe" || tool === "sand" || tool === "tap" ? "aq-cleaning" : ""} ${tool === "layout" ? "aq-arranging" : ""}`}
+    <div className={`aq-frame ${tank.filterOn ? "aq-has-flow" : ""} ${!observing && (tool === "vacuum" || tool === "wipe" || tool === "sand" || tool === "tap") ? "aq-cleaning" : ""} ${!observing && tool === "layout" ? "aq-arranging" : ""}`}
       style={{background:`linear-gradient(180deg,${scene.colors[0]} 0%,${scene.colors[1]} 47%,${scene.colors[2]} 100%)`}}>
       <div className="aq-rays" style={{opacity:.18+.82*lit}}/><Reef angle={angle} sand={tank.sand}/><div className="aq-surface" style={{opacity:.35+.65*lit}} aria-hidden="true"/>
       {[8,23,39,63,79,93].map((x,i)=><i key={x} className="aq-bubble" style={{left:x+"%",animationDelay:(-i*1.7)+"s"}}/>)}
-      {decorations.map(item => <PlacedDecoration key={item.id + (tool === "layout" ? "-move" : "")}
-        item={item} position={decorationPosition(tank,item)} filterOn={tank.filterOn} arranging={tool === "layout"} angle={angle} sand={tank.sand}
+      {decorations.map(item => <PlacedDecoration key={item.id + (!observing && tool === "layout" ? "-move" : "")}
+        item={item} position={decorationPosition(tank,item)} filterOn={tank.filterOn} arranging={!observing && tool === "layout"} angle={angle} sand={tank.sand}
         fontSize={isPlant(item) ? `${1.45 + (tank.plants[item.id] ?? 0) * 1.4}em` : undefined}
         onMove={position=>apply({type:"moveDecor",id:item.id,position},`Đã đặt ${item.name} vào chỗ mới.`)}/>)}
-      {tool==="sand" && !sandBuild && hiddenFinds.map(item=><i key={item.id} className="aq-buried" aria-hidden="true"
+      {!observing && tool==="sand" && !sandBuild && hiddenFinds.map(item=><i key={item.id} className="aq-buried" aria-hidden="true"
         style={{left:sandSites[item.index].x+"%",top:sandSites[item.index].y+"%"}}/>)}
       {residents.includes("cherry-shrimp") && [42,44,46,48,50,52].map((x,index)=><i key={x} className="aq-shrimp-trace" aria-hidden="true"
         style={{left:x+"%",top:(sandSurface(x,tank.sand)+4)+"%",animationDelay:`${index*2.1-3}s`}}/>)}
@@ -536,7 +600,7 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
       <span className="aq-location"><Waves size={16}/>{scene.name}</span>
       <span className="aq-water-label"><Droplets size={17}/>{waterLabel(tank)}</span>
       <span className="aq-phase">{lit > 0 ? <Sun size={15}/> : <Moon size={15}/>} {dayLabel}</span>
-      <button type="button" className="aq-water" disabled={tool === "layout"} aria-describedby="aq-tool-hint"
+      <button type="button" className="aq-water" disabled={tool === "layout"} tabIndex={observing ? -1 : undefined} aria-describedby="aq-tool-hint"
         aria-label={tool==="feed" ? "Rắc một phần thức ăn vào bể" : tool==="vacuum" ? "Hút từng chỗ cặn"
           : tool==="tap" ? "Gõ vào kính bể" : tool==="sand" ? sandBuild ? "Vun cát ở đáy" : "Đào ở nền cát" : "Lau từng mảng rêu"}
         onPointerDown={event => {
@@ -574,14 +638,17 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
         onLostPointerCapture={() => { gesture.current = null; setBrush(null); }}
         onClick={event => { if (!event.detail) useToolWithKeyboard(); }}
       />
-      {brush && <span className="aq-brush" style={{left:brush.x+"%",top:brush.y+"%"}} aria-hidden="true">
+      {brush && !observing && <span className="aq-brush" style={{left:brush.x+"%",top:brush.y+"%"}} aria-hidden="true">
         {tool === "vacuum" ? <Sparkles size={23}/> : tool==="sand" ? <Shovel size={23}/> : <Brush size={23}/>}
       </span>}
-      {tank.clam && <button className="aq-clam" aria-label="Sò ngọc" onClick={()=>tank.feeds===3 ? apply({type:"pearl"},"Bé đã đổi ngọc lấy 2 phần thức ăn!") : setMsg("Cho cá ăn thêm "+(3-tank.feeds)+" lần để sò tạo ngọc.")}><TankModel id={tank.feeds===3?"pearl-clam":"sand-clam"} angle={angle} motion="shell"/></button>}
+      {tank.clam && <button className="aq-clam" tabIndex={observing ? -1 : undefined} aria-label="Sò ngọc" onClick={()=>tank.feeds===3 ? apply({type:"pearl"},"Bé đã đổi ngọc lấy 2 phần thức ăn!") : setMsg("Cho cá ăn thêm "+(3-tank.feeds)+" lần để sò tạo ngọc.")}><TankModel id={tank.feeds===3?"pearl-clam":"sand-clam"} angle={angle} motion="shell"/></button>}
     </div>
         </div>
       </div>
     </div>
+    {observing && <button type="button" className={"button outline aq-observe-exit"+(exitVisible?"":" aq-observe-exit-dim")} aria-label="Thoát chế độ ngắm bể" onClick={exitObserving}><X size={18}/>Thoát ngắm bể</button>}
+    </div>
+    {!observing && <>
     <div className="aq-tools"><span><Fish size={18}/> {tank.fish.length}/{tankCapacity}</span><span><Wheat size={18}/> {tank.food} phần ăn</span><span><StarIcon/> {p.stars} sao</span>{residents.length>0 && <span><Shell size={18}/> {residents.length} con ốc, sò, tép</span>}<button className="button primary" disabled={!tank.fish.length} onClick={()=>{selectTool("feed");feed([{x:50,y:40}]);}}>Rắc thức ăn</button></div>
     {crowded && <details className="aq-fish-detail" onToggle={event=>setFishListOpen(event.currentTarget.open)}>
       <summary>Xem từng con cá</summary>
@@ -708,5 +775,6 @@ function TankView({p,entry}:{p:Profile;entry:TankEntry}) {
       {d.kind === "pump" && <p>Sủi bọt để tăng ôxy trong bể.</p>}
       {tank.decorations?.includes(d.id) ? <span className="chip green">Đã đặt trong bể</span> : buy("Đã đặt "+d.name+" vào bể!",d.cost,{type:"decor",id:d.id})}
     </article>) : scenes.map(s=><article className="panel aq-card" key={s.id}><div className="aq-art" style={{background:'linear-gradient(130deg,'+s.colors.join(",")+')'}}>{s.icon}</div><h3>{s.name}</h3>{tank.scene===s.id ? <span className="chip green">Đang sử dụng</span> : buy("Đã chuyển sang "+s.name+".",tank.scenes.includes(s.id)?0:s.cost,{type:"scene",id:s.id})}</article>)}</div>}
+    </>}
   </>;
 }

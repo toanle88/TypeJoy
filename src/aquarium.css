@@ -306,3 +306,30 @@
   .aq-buried,.aq-shrimp-trace { animation:none; }
 }
 @keyframes aq-knock-still { from {opacity:.86;} to {opacity:0;} }
+
+/* Observation mode ("Ngắm bể"): fullscreen tank, CSS-driven sway, no tools */
+.aq-observe-stage { position:relative; }
+.aq-observe-stage:fullscreen { display:flex; flex-direction:column; background:#06222b; overflow:hidden; }
+.aq-theatre { position:fixed; inset:0; height:100dvh; z-index:100; display:flex; flex-direction:column; background:#06222b; overflow:hidden; }
+.aq-observe-stage:fullscreen .aq-perspective,
+.aq-theatre .aq-perspective { flex:1; min-height:0; display:flex; align-items:stretch; }
+.aq-observe-stage:fullscreen .aq-view,
+.aq-theatre .aq-view { flex:1; width:100%; display:flex; }
+.aq-observe-stage:fullscreen .aq-glass-box,
+.aq-theatre .aq-glass-box { flex:1; width:100%; }
+.aq-observe-stage:fullscreen .aq-frame,
+.aq-theatre .aq-frame { height:100%; }
+.aq-observing .aq-water,
+.aq-observing .aq-clam,
+.aq-observing .aq-swimmer,
+.aq-observing .aq-body-fish { pointer-events:none; }
+.aq-observing .aq-frame { cursor:default; }
+@media(min-width:900px){
+  .aq-observing .aq-swimmer,.aq-observing .aq-body-fish { width:clamp(64px,9%,150px); }
+}
+.aq-observe-exit { position:absolute; top:12px; right:12px; z-index:5; display:inline-flex; align-items:center; gap:6px;
+  background:#ffffffd9; transition:opacity .4s ease; }
+.aq-observe-exit-dim { opacity:.35; }
+@media (prefers-reduced-motion: reduce) {
+  .aq-observe-exit { transition:none; }
+}
